@@ -1,0 +1,76 @@
+name: Timing
+on: push
+permissions:
+  contents: read
+jobs:
+  time:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        file:
+          - test/playground-stream/.test-dev.binary-inline.sse.test.ts
+          - test/playground-stream/.test-dev.binary-inline.upgrade.test.ts
+          - test/playground-stream/.test-dev.channel.sse.test.ts
+          - test/playground-stream/.test-dev.channel.ws.test.ts
+          - test/playground-stream/.test-dev.sse-inline.sse.test.ts
+          - test/playground-stream/.test-dev.sse-inline.ws.test.ts
+          - test/playground-stream/.test-docker.binary-inline.sse.test.ts
+          - test/playground-stream/.test-docker.binary-inline.ws.test.ts
+          - test/playground-stream/.test-docker.redis-cluster.test.ts
+          - test/playground-stream/.test-docker.redis-room.test.ts
+          - test/playground-stream/.test-preview.binary-inline.node.test.ts
+          - test/playground-stream/.test-preview.binary-inline.readable.test.ts
+          - test/playground-stream/.test-preview.binary-inline.sse.cloudflare.test.ts
+          - test/playground-stream/.test-preview.binary-inline.sse.test.ts
+          - test/playground-stream/.test-preview.binary-inline.upgrade.cloudflare.test.ts
+          - test/playground-stream/.test-preview.binary-inline.upgrade.test.ts
+          - test/playground-stream/.test-preview.channel-max-memory.sse.test.ts
+          - test/playground-stream/.test-preview.channel-max-memory.ws.test.ts
+          - test/playground-stream/.test-preview.channel-short-reconnect.sse.test.ts
+          - test/playground-stream/.test-preview.channel-short-reconnect.ws.test.ts
+          - test/playground-stream/.test-preview.channel-slow-ping.ws.test.ts
+          - test/playground-stream/.test-preview.channel-slow-post.sse.test.ts
+          - test/playground-stream/.test-preview.channel.bun.test.ts
+          - test/playground-stream/.test-preview.channel.deno.test.ts
+          - test/playground-stream/.test-preview.channel.sse.cloudflare.test.ts
+          - test/playground-stream/.test-preview.channel.sse.test.ts
+          - test/playground-stream/.test-preview.channel.ws.cloudflare.test.ts
+          - test/playground-stream/.test-preview.channel.ws.test.ts
+          - test/playground-stream/.test-preview.publish.ws.test.ts
+          - test/playground-stream/.test-preview.room-redis.ws.test.ts
+          - test/playground-stream/.test-preview.room-timeouts.ws.test.ts
+          - test/playground-stream/.test-preview.room.bun.test.ts
+          - test/playground-stream/.test-preview.room.deno.test.ts
+          - test/playground-stream/.test-preview.sse-inline.sse.test.ts
+          - test/playground-stream/.test-preview.sse-inline.ws.cloudflare.test.ts
+          - test/playground-stream/.test-preview.sse-inline.ws.test.ts
+    name: ${{ matrix.file }}
+    env:
+      TEST_FILES: ${{ matrix.file }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: pnpm
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.3
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.9.8
+      - run: pnpm install
+      - run: pnpm exec playwright install chromium
+      - run: pnpm run build
+      - name: Run tests
+        run: |
+          head -1 /proc/stat > /tmp/before
+          code=0
+          NODE_OPTIONS="--import $GITHUB_WORKSPACE/.github/hook.mjs" E2E_TIMES=/tmp/times.jsonl pnpm exec test-e2e || code=$?
+          head -1 /proc/stat > /tmp/after
+          echo "TIMES-BEGIN"; cat /tmp/times.jsonl; echo "TIMES-END"
+          paste -d' ' /tmp/before /tmp/after | awk '{for(i=2;i<=9;i++) t+=$(i+11)-$i; idle=$(16)-$5; print "CPU-BUSY", 100*(1-idle/t)}'
+          exit $code
