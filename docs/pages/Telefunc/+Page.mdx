@@ -26,14 +26,15 @@ For the complete code of a server, see <Link href="/start/object#own-server" />.
 
 | Runtime | Import | Pass to `serve()` | For WebSocket |
 |---|---|---|---|
-| Node.js | `telefunc/node` | `{ request }`, or `{ req, res }` | Nothing to do |
+| Node.js, Deno | `telefunc/node` | `{ request }`, or `{ req, res }` | Nothing to do |
 | Bun | `telefunc/bun` | `{ request, server }` | `Bun.serve({ websocket: telefunc.websocket })` |
-| Deno | `telefunc/deno` | `{ request, info }` | Nothing to do |
 | Cloudflare | `telefunc/cloudflare` | `{ request }` | Export `telefunc.TelefuncDurableObject` |
+
+With Express, or another server made with `node:http`, use `telefunc/node` on Bun, too.
 
 All of them take `context`, too. On Cloudflare, you pass it to `new Telefunc()` instead, as a function: see <Link href="/stream/cloudflare#context" />.
 
-Live connections work without WebSocket as well: they use Server-Sent Events. On Node.js, a server takes WebSockets from the first call it gets. To have them before that, call `telefunc.installWebSocket(server)`.
+Live connections work without WebSocket as well: they use Server-Sent Events. A `node:http` server takes WebSockets from the first call it gets. To have them before that, call `telefunc.installWebSocket(server)`.
 
 ## Options
 

@@ -20,7 +20,7 @@ function pluginDev(): Plugin[] {
                 'telefunc/client',
               ],
               // TanStack Start routes contain server code, and Vite scans them before TanStack Start removes it
-              exclude: ['telefunc/node', 'telefunc/bun', 'telefunc/deno'],
+              exclude: ['telefunc/node', 'telefunc/bun'],
             },
           }
         },

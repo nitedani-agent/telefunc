@@ -1,6 +1,7 @@
 export { Telefunc }
 
-import crossws from 'crossws/adapters/node'
+// Its default export throws on Bun and Deno, whose `node:http` works with it too.
+import { _nodeAdapter as crossws } from 'crossws/adapters/node'
 import { subscribe } from 'node:diagnostics_channel'
 import { TLSSocket } from 'node:tls'
 import { serve as serveTelefunc, serveNode, type ServeContext } from '../node/server/telefunc.js'
@@ -20,7 +21,8 @@ import { assert, assertUsage } from '../utils/assert.js'
 import { handleTelefuncUpgrades, type HttpServer } from '../workarounds/nodeShouldUpgradeCallback.js'
 import { normalizeCrosswsUpgradeUrl } from '../workarounds/crosswsNode.js'
 import { refuseUpgrade } from './refuseUpgrade.js'
-import { acceptsWebSocket, isTelefuncRequest, toResponse } from './shared.js'
+import { takeWebSocketsOnDeno } from './deno.js'
+import { acceptsWebSocket, isTelefuncRequest, isWebSocketUpgrade, toResponse } from './shared.js'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { IncomingHttpHeaders, ServerHttp2Session, ServerHttp2Stream } from 'node:http2'
 import type { Duplex } from 'node:stream'
@@ -90,12 +92,14 @@ function telefunc<Req extends NodeRequest, Res extends ServerResponse, T extends
   client,
 }: TelefuncOptions<T> = {}): TelefuncServe<Req, Res> {
   bindTelefunctions({ telefunctions, client })
+  const upgradeOnDeno = takeWebSocketsOnDeno()
   async function serve(input: ServeInputNode<Req, Res>): Promise<boolean>
   async function serve(input: ServeInputRequest): Promise<Response | undefined>
   async function serve(input: ServeInput<Req, Res>): Promise<boolean | Response | undefined> {
     if (!('req' in input)) {
       if (!isTelefuncRequest(input.request)) return undefined
       const { request, context } = input
+      if (upgradeOnDeno && isWebSocketUpgrade(request)) return upgradeOnDeno(request)
       const httpResponse = await serveTelefunc({ request, context, telefunctions })
       return toResponse(httpResponse)
     }
@@ -136,8 +140,6 @@ function installWebSocket(server: HttpServerOrWrapper): void {
     typeof httpServer?.on === 'function',
     'installWebSocket() received an unsupported server object. Pass a Node.js `http.Server` or a srvx-compatible wrapper.',
   )
-  // crossws refuses a Node.js server there: pages use SSE.
-  if ('Bun' in globalThis || 'Deno' in globalThis) return
   if (globalObject.registeredServers.has(httpServer)) return
   const channelOptions = getTelefuncChannelOptions({
     upgrade: (request) => ({ context: { socket: globalObject.sockets.get(request) } }),

@@ -445,18 +445,18 @@ From the project root, run `bun server/index.ts` and leave it running.
 // server/index.ts
 // Environment: server
 
-import { Telefunc } from 'telefunc/deno'
+import { Telefunc } from 'telefunc/node'
 import { telefunctions } from './telefunctions.ts'
 
 const telefunc = new Telefunc({ telefunctions })
 
-Deno.serve({ port: 3000 }, async (request, info) => {
-  const response = await telefunc.serve({ request, info })
+Deno.serve({ port: 3000 }, async (request) => {
+  const response = await telefunc.serve({ request })
   return response ?? new Response('Not found', { status: 404 })
 })
 ```
 
-From the project root, run `deno run --allow-net --allow-env=NODE_ENV server/index.ts` and leave it running.
+From the project root, run `deno run --allow-net --allow-env server/index.ts` and leave it running.
 :::
 
 :::Choice{#Cloudflare}

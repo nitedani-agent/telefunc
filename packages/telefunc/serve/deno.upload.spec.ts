@@ -12,7 +12,7 @@ const here = dirname(fileURLToPath(import.meta.url))
 type Mode = 'legacy' | 'modern'
 /** The entries a request goes through, each on a port of its own of the Deno server. */
 const entries = {
-  adapter: 'telefunc/deno',
+  adapter: 'telefunc/node',
   stream: 'serve({ request }) and its stream',
   string: 'serve({ request }) and its string body',
   node: "serve({ readable }) on Deno's node:http and its string body",

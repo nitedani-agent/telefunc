@@ -1,7 +1,7 @@
 // The Deno server of serve/deno.upload.spec.ts, which runs it from Telefunc's sources (`--sloppy-imports` takes
 // their `.js` specifiers to the `.ts` files, as Vitest does) in either of Deno's signal modes. Each entry an app hands
 // Telefunc a request through listens on a port of its own:
-// - `adapter`: `telefunc/deno`, as docs/pages/Telefunc shows it;
+// - `adapter`: `telefunc/node`, as docs/pages/Telefunc shows it;
 // - `stream`: `serve({ request })`, answered with `httpResponse.getReadableWebStream()`, as docs/pages/serve shows it;
 // - `string`: `serve({ request })`, answered with `httpResponse.body`, as examples/cloudflare-workers and examples/next.
 // And on Deno's `node:http`:
@@ -17,7 +17,7 @@
 import { createServer } from 'node:http'
 import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { Telefunc } from './deno.js'
+import { Telefunc } from './node.js'
 import { serve } from '../node/server/telefunc.js'
 import { config, getServerConfig } from '../node/server/serverConfig.js'
 import { TELEFUNC_FILE, WINDOW_MS, sendRest, startCall } from './deno.upload.client.fixture.js'
@@ -37,7 +37,7 @@ const telefunc = new Telefunc()
 /** Each entry's port. */
 const entries = {
   adapter: await listenDeno(
-    async (request, info) => (await telefunc.serve({ request, info })) ?? new Response(null, { status: 404 }),
+    async (request) => (await telefunc.serve({ request })) ?? new Response(null, { status: 404 }),
   ),
   stream: await listenDeno(async (request) => {
     const httpResponse = await serve({ request })
