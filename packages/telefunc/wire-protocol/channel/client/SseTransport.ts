@@ -2,7 +2,6 @@ export { SseTransport }
 
 import { assert } from '../../../utils/assert.js'
 import { getHttpBaseUrl } from '../../../utils/getHttpBaseUrl.js'
-import { isBrowser } from '../../../utils/isBrowser.js'
 import { ProtocolViolationError, assertProtocol } from '../../wire/protocolViolation.js'
 import {
   CHANNEL_PING_INTERVAL_MS,
@@ -200,11 +199,9 @@ class SseTransport implements UpgradeSource {
     this.fetchImpl = fetchImpl
     this.userHeaders = userHeaders
     this.owner = owner
-    // Browsers need HTTPS to stream a request body.
-    const inBrowser = isBrowser() || 'importScripts' in globalThis
-    // A worker made from a Blob has no base URL: the app's own `fetch` completes the path.
-    const { protocol } = new URL(session.url, getHttpBaseUrl() ?? 'https://unknown')
-    if (inBrowser && protocol === 'http:') this.streamRequest = { tag: 'failed' }
+    // Over `http:`, browsers speak only HTTP/1, where the Fetch standard refuses a streamed request body.
+    const baseUrl = getHttpBaseUrl()
+    if (baseUrl && new URL(session.url, baseUrl).protocol === 'http:') this.streamRequest = { tag: 'failed' }
   }
 
   /** Ends the wire's uplink with `last`, behind everything it holds, at once: on the streaming
