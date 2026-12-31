@@ -6,7 +6,6 @@ import { getPackageNodeModulesDirectory } from '../../../utils/requireResolve.js
 import { addTelefuncMiddleware } from '../shared/addTelefuncMiddleware.js'
 
 function pluginDev(): Plugin[] {
-  let isCloudflarePlugin = false
   return [
     {
       name: 'telefunc:pluginDev',
@@ -34,7 +33,6 @@ function pluginDev(): Plugin[] {
       },
       configResolved: {
         async handler(config) {
-          isCloudflarePlugin = config.plugins.some((p) => p.name === 'vite-plugin-cloudflare')
           Object.values(config.environments).forEach((env) => fixOptimizeDeps(env.optimizeDeps))
           await determineFsAllowList(config)
         },
@@ -47,17 +45,7 @@ function pluginDev(): Plugin[] {
       enforce: 'post',
       configureServer: {
         handler(server) {
-          return async () => {
-            addTelefuncMiddleware(server.middlewares)
-            if (server.httpServer && !isCloudflarePlugin) {
-              // Dynamic import to avoid loading crossws at build time
-              // Skip for @cloudflare/vite-plugin: it runs the worker in its own
-              // environment with a custom WS handler — registering the Node.js
-              // upgrade listener would steal WS upgrades from Cloudflare's handler.
-              const { Telefunc } = await import('../../../serve/node.js')
-              new Telefunc().installWebSocket(server.httpServer)
-            }
-          }
+          return () => addTelefuncMiddleware(server)
         },
       },
     },

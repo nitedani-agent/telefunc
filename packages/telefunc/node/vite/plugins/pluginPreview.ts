@@ -16,7 +16,7 @@ function pluginPreview(): Plugin[] {
         handler(server) {
           return () => {
             ;(process.env as Record<string, string>).NODE_ENV = 'production'
-            addTelefuncMiddleware(server.middlewares)
+            addTelefuncMiddleware(server)
           }
         },
       },
